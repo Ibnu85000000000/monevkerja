@@ -139,14 +139,14 @@ return{v:CI.map(i=>f(g(i))),gs,rks}},
 tr=(C,cls,kd,no,name,link)=>{const c=cell(C);return`<tr class="${cls}"><td>${no}</td><td>${link!==undefined?`<a class="l" data-i="${link}">${name}</a>`:name}</td>${c.v.map(x=>`<td>${x}</td>`).join("")}${c.gs.map(x=>x[0]).join("")}${c.rks.map(r=>`<td>${r.x}</td><td class="${r.pc}">${r.p}</td>${r.d[0]}`).join("")}</tr>`},
 ex=(C,h,kd,no,name)=>{const c=cell(C);BUR.push({h,cells:[[name,""],[""+no,""],...c.v.map(x=>[x,""]),...c.gs.map(x=>[x[1],x[2]]),...c.rks.flatMap(r=>[[r.x,""],[r.p,r.pc==="fg"?"g":r.pc==="fr"?"b":""],[r.d[1],r.d[2]]])]})};
 const fl=n=>Array(n).fill(["",""]);
-BUR.push({h:1,cells:[[title,""],...fl(ncol-1)]});
+BUR.push({h:1,blk:1,cells:[[title,""],...fl(ncol-1)]});
 BUR.push({h:1,cells:[["UNIT",""],["NO",""],...CL.map(l=>[l,""]),["DTD",""],["MTD",""],["YTD",""],...RK.flatMap(r=>[["RKA "+r[0],""],["% PENC "+r[0],""],["DELTA "+r[0],""]])]});
 html+=`<table class="bt"><tr><th class="rd" colspan="9">${title}</th>${RK.map(r=>`<th class="rd" colspan="3">${r[0]}</th>`).join("")}</tr><tr><th rowspan="2">NO</th><th rowspan="2" style="min-width:190px">UNIT</th><th>YEAR</th><th>MONTH</th><th>YESTERDAY</th><th>TODAY</th><th class="rd" colspan="3">GROWTH</th>${RK.map(()=>`<th>RKA</th><th class="rd">% PENC RKA</th><th class="rd">DELTA THD RKA</th>`).join("")}</tr><tr>${CL.map(l=>`<th class="it">${l}</th>`).join("")}<th class="rd it">DTD</th><th class="rd it">MTD</th><th class="rd it">YTD</th>${RK.map(r=>`<th class="it">${r[0]}</th><th class="rd it">${r[0]}</th><th class="rd it">${r[0]}</th>`).join("")}</tr>`;
 html+=tr(CT,"tt","","","TOTAL");ex(CT,1,"","","TOTAL");
 [...CU].sort((a,b)=>{const pk=u=>{const g=i=>u.c[i][sp.k],h=g(pi),x=g(RK[0][1]),v=sp.r&&x?(sp.inv?x/h:h/x):null;return isFinite(v)?v:null},mt=u=>{const g=i=>u.c[i][sp.k],m=g(pi)-g(CI[1]);return sp.lb?-m:m},
 pa=pk(a),pb=pk(b),dv=b.c[pi][sp.k]-a.c[pi][sp.k],dir=st.so==="pca"?-1:1;if(st.so==="val")return dv;
 if(pa==null&&pb==null)return dir*(mt(b)-mt(a))||dv;if(pa==null)return 1;if(pb==null)return -1;return dir*(pb-pa)||dv}).forEach((u,n)=>{html+=tr(u.c,"u",u.r.kd,n+1,u.r.unit,u.i);ex(u.c,0,u.r.kd,n+1,u.r.unit)});
-html+="</table>";BUR.push({h:0,cells:fl(ncol)})});
+html+="</table>";BUR.push({h:0,sp:1,cells:fl(ncol)})});
 $("bu").innerHTML=html;
 $("bu").querySelectorAll("a.l").forEach(a=>a.onclick=()=>{const r=D.rows[+a.dataset.i];st.t="unit";st.bo=r.bo;st.u=+a.dataset.i;render();scrollTo(0,0)})}
 function renderNeg(){const M=D.meta,PL=[M.year,M.month,M.yday,M.today].concat(M.ex),pi=st.p<4?st.p:st.p+2,ed=pi>=6,bi=ed?3:1,bl=ed?M.today:M.month,rk=ed?5:4;
@@ -248,21 +248,26 @@ if(i===0){x.textAlign="left";x.fillText(c[0],cx+pad+(hbd(r)?0:14),y+h/2)}else{x.
 if(r.bx){x.strokeStyle="#000";x.lineWidth=2.5;x.strokeRect(m+1,y+1,tw-2,h-2)}y+=h});
 if(foot){x.font="11px "+FN.split("px ")[1];x.fillStyle="#6b7686";x.textAlign="right";x.fillText(foot,W-m,H-12)}return cv}
 function png(rows){const L=lay(rows);return new Promise(ok=>paint(rows,L,Math.max(L.tw,560)+32,rows.reduce((a,r)=>a+rht(r),0)+32,2).toBlob(ok,"image/png"))}
-function pdf(rows){const L=lay(rows),W=Math.max(L.tw,560)+32,H=rows.reduce((a,r)=>a+rht(r),0)+32,cv=paint(rows,L,W,H,2.2),
-ls=W>H,pw=ls?841.89:595.28,ph=ls?595.28:841.89,k=Math.min(pw/W,ph/H),dw=(W*k).toFixed(2),dh=(H*k).toFixed(2),dx=((pw-W*k)/2).toFixed(2),dy=(ph-H*k).toFixed(2),
-jb=Uint8Array.from(atob(cv.toDataURL("image/jpeg",.93).split(",")[1]),c=>c.charCodeAt(0)),E=new TextEncoder(),cs=`q ${dw} 0 0 ${dh} ${dx} ${dy} cm /Im0 Do Q`,parts=[],offs=[];let pos=0;
-const add=b=>{parts.push(b);pos+=b.length},obj=(n,b)=>{offs[n]=pos;add(typeof b==="string"?E.encode(b):b)};
-add(E.encode("%PDF-1.4\n"));obj(1,"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");obj(2,"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-obj(3,`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>\nendobj\n`);
-obj(4,`4 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`);
-obj(5,`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jb.length} >>\nstream\n`);add(jb);add(E.encode("\nendstream\nendobj\n"));
-const xo=pos;let xr="xref\n0 6\n0000000000 65535 f \n";for(let n=1;n<6;n++)xr+=String(offs[n]).padStart(10,"0")+" 00000 n \n";
-add(E.encode(xr+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`));return new Blob(parts,{type:"application/pdf"})}
+function pdf(rows){return pdfMulti([rows])}
+function pdfMulti(pages){const all=[].concat(...pages),L=lay(all),W=Math.max(L.tw,560)+32,hs=pages.map(r=>r.reduce((a,x)=>a+rht(x),0)+32+(pages.length>1?20:0)),Hm=Math.max(...hs),N=pages.length,
+sc=(pw,ph)=>Math.min(pw/W,ph/Hm),ls=sc(841.89,595.28)>=sc(595.28,841.89),pw=ls?841.89:595.28,ph=ls?595.28:841.89,Hc=Math.max(Hm,W*ph/pw),k=Math.min(pw/W,ph/Hc),
+dw=(W*k).toFixed(2),dh=(Hc*k).toFixed(2),dx=((pw-W*k)/2).toFixed(2),dy=(ph-Hc*k).toFixed(2),cs=`q ${dw} 0 0 ${dh} ${dx} ${dy} cm /Im0 Do Q`,
+E=new TextEncoder(),parts=[],offs=[];let pos=0;const add=b=>{parts.push(b);pos+=b.length},obj=(n,b)=>{offs[n]=pos;add(typeof b==="string"?E.encode(b):b)};
+const S=N>6?1.35:N>1?1.5:2.2,Q=N>6?.85:.92;
+add(E.encode("%PDF-1.4\n"));obj(1,"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+obj(2,`2 0 obj\n<< /Type /Pages /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(" ")}] /Count ${N} >>\nendobj\n`);
+pages.forEach((pr,i)=>{const cv=paint(pr,L,W,Hc,S,N>1?"Halaman "+(i+1)+" dari "+N:""),jb=Uint8Array.from(atob(cv.toDataURL("image/jpeg",Q).split(",")[1]),c=>c.charCodeAt(0)),n=3+i*3;
+obj(n,`${n} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${n+2} 0 R >> >> /Contents ${n+1} 0 R >>\nendobj\n`);
+obj(n+1,`${n+1} 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`);
+obj(n+2,`${n+2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jb.length} >>\nstream\n`);add(jb);add(E.encode("\nendstream\nendobj\n"))});
+const cnt=3+3*N,xo=pos;let xr="xref\n0 "+cnt+"\n0000000000 65535 f \n";for(let n=1;n<cnt;n++)xr+=String(offs[n]).padStart(10,"0")+" 00000 n \n";
+add(E.encode(xr+`trailer\n<< /Size ${cnt} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`));return new Blob(parts,{type:"application/pdf"})}
+function buPages(head,blank){const bl=[];let cur=null;BUR.forEach(r=>{if(r.blk){cur=[];bl.push(cur)}if(cur&&!r.sp)cur.push(r)});return bl.map(b=>head.slice(0,4).concat([blank],b))}
 function dl(t,f){const body=t==="bu"?BUR:[...$(t).querySelectorAll("tr")].map(tr=>({hd:!!tr.querySelector("th"),h:tr.classList.contains("h"),bx:tr.classList.contains("bx"),cells:[...tr.children].map(c=>[c.textContent.trim(),c.className])})),
 head=[["Monitoring Kinerja Mikro Region 11 / Yogyakarta",1],[$("sub").textContent],[$("ttl").textContent,1],[$("inf").textContent]].concat(t!=="tb"?[[$(t==="bk"?"bkt":t+"t").textContent,1]]:[]).map(x=>({t:1,bd:x[1],cells:[[x[0],""]]})),
 rows=head.concat([{t:1,cells:[["",""]]}],body),
 nm=(t==="tb"?"kinerja_":t==="bk"?"rincian_":t==="bu"?"perbo_unit_":"memburuk_"+["saldo","sml","npl"][t[2]-1]+"_"+["unit","mbm","kcp","bo"][t[3]-1]+"_")+$("ttl").textContent.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")+"_"+(/POSISI (\S+)/.exec($("sub").textContent)||[,""])[1].toLowerCase();
-if(f==="pdf")save(nm+".pdf",pdf(rows));else if(f==="png")png(rows).then(b=>save(nm+".png",b));else if(f==="xlsx")save(nm+".xlsx",xl(rows));else save(nm+".csv",new Blob(["\ufeff"+rows.map(r=>r.cells.map(x=>'"'+x[0].replace(/"/g,'""')+'"').join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}))}
+if(f==="pdf")save(nm+".pdf",t==="bu"?pdfMulti(buPages(head,{t:1,cells:[["",""]]})):pdf(rows));else if(f==="png")png(rows).then(b=>save(nm+".png",b));else if(f==="xlsx")save(nm+".xlsx",xl(rows));else save(nm+".csv",new Blob(["\ufeff"+rows.map(r=>r.cells.map(x=>'"'+x[0].replace(/"/g,'""')+'"').join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}))}
 let zm=1;
 document.querySelectorAll(".tl").forEach(el=>{el.innerHTML='<button data-z="-1" title="Perkecil">A−</button><button data-z="0" class="zr" title="Ukuran normal">100%</button><button data-z="1" title="Perbesar">A+</button><button data-f="pdf">Unduh PDF</button><button data-f="png">Unduh Gambar</button><button data-f="xlsx">Unduh Excel</button><button data-f="csv">Unduh CSV</button>';
 el.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.f)return dl(el.dataset.t,b.dataset.f);
