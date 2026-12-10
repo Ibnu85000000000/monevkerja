@@ -44,7 +44,7 @@ a.l{color:var(--ac);cursor:pointer;text-decoration:underline}
 svg text{fill:var(--mu);font-size:10px}p.n{color:var(--mu);font-size:12px}
 </style></head><body><div class="w">
 <h1>Monitoring Kinerja Mikro Region 11 / Yogyakarta</h1><div class="sub" id="sub"></div>
-<nav id="tabs"><button data-t="unit">Kinerja Unit</button><button data-t="mbm">Kinerja MBM</button><button data-t="bo">Kinerja BO</button><button data-t="bu">Kinerja BO per Unit</button><button data-t="reg">Total Region 11</button><button data-t="neg">MtD Memburuk</button></nav>
+<nav id="tabs"><button data-t="unit">Kinerja Unit</button><button data-t="mbm">Kinerja MBM</button><button data-t="bo">Kinerja BO</button><button data-t="bu">Kinerja BO per Unit</button><button data-t="rg">Region 11 per BO</button><button data-t="reg">Total Region 11</button><button data-t="neg">MtD Memburuk</button></nav>
 <div class="sel" id="sel"></div><div class="ttl" id="ttl"></div><div class="inf" id="inf"></div>
 <div class="kpi" id="kpi"></div>
 <div class="ch" id="chs"><div class="card"><h3>Komposisi saldo pinjaman (Rp juta)</h3><div id="c1"></div></div>
@@ -119,17 +119,17 @@ $(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>
 let BUR=[],BUS=[];
 const fp=(x,t)=>x<-1e-9?"("+fv(-x,t)+")":fv(x,t);
 function renderBU(){const M=D.meta,PL=[M.year,M.month,M.yday,M.today].concat(M.ex),SLB=[M.year,M.month,M.yday,M.today,"RKA "+M.rka1,"RKA "+M.rka2].concat(M.ex),pi=st.p<4?st.p:st.p+2,ed=pi>=6,pv=pi===6?3:pi-1,CI=ed?[0,3,pv,pi]:[0,1,2,3],CL=ed?[M.year,M.today,SLB[pv]+" (H-1)",SLB[pi]]:[M.year,M.month,M.yday,M.today],RK=ed?[[M.rka2,5]]:[[M.rka1,4],[M.rka2,5]];
-if(st.b==="ALL")st.b=bos[0][0];const bo=st.b,boN=bos.find(b=>b[0]==bo)[1];
+const rg=st.t==="rg";if(!rg&&st.b==="ALL")st.b=bos[0][0];const bo=st.b,boN=rg?"REGION 11":bos.find(b=>b[0]==bo)[1],UL=rg?"BRANCH OFFICE":"UNIT",TL=rg?"TOTAL REGION 11":"TOTAL";
 const BASE={sal:"SALDO PINJAMAN",pl:"SALDO PL",sml:"SML (ABSOLUT)",smlp:"SML (%)",npl:"NPL (ABSOLUT)",nplp:"NPL (%)",deb:"DEBITUR",rel:"REALISASI PINJAMAN"},
 ttl=sp=>{const m=/^([a-z]+?)(\d)$/.exec(sp.k);if(m&&BASE[m[1]])return "TOTAL "+BASE[m[1]]+" "+PR.find(p=>p[2]==+m[2])[1];return sp.l.replace(/^(\d+\.|[A-E]\.)\s*/,"")};
 document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===st.t));
-$("sel").innerHTML=`<label>Branch Office<select id="s1">${opts(bos,bo)}</select></label><label>Item<select id="si">${opts([["ALL","Semua item"]].concat(SPEC.map(sp=>[sp.k,ttl(sp)])),st.it)}</select></label><label>Posisi<select id="sp">${opts(PL.map((l,i)=>[i,l]),st.p)}</select></label><label>Urutkan unit<select id="so">${opts([["pcd","% PENC RKA tertinggi"],["pca","% PENC RKA terendah"],["val","Nilai terbesar"]],st.so)}</select></label>`;
-$("so").onchange=e=>{st.so=e.target.value;render()};$("s1").onchange=e=>{st.b=+e.target.value;render()};$("si").onchange=e=>{st.it=e.target.value;render()};$("sp").onchange=e=>{st.p=+e.target.value;render()};
+$("sel").innerHTML=`${rg?"":`<label>Branch Office<select id="s1">${opts(bos,bo)}</select></label>`}<label>Item<select id="si">${opts([["ALL","Semua item"]].concat(SPEC.map(sp=>[sp.k,ttl(sp)])),st.it)}</select></label><label>Posisi<select id="sp">${opts(PL.map((l,i)=>[i,l]),st.p)}</select></label><label>Urutkan unit<select id="so">${opts([["pcd","% PENC RKA tertinggi"],["pca","% PENC RKA terendah"],["val","Nilai terbesar"]],st.so)}</select></label>`;
+$("so").onchange=e=>{st.so=e.target.value;render()};if($("s1"))$("s1").onchange=e=>{st.b=+e.target.value;render()};$("si").onchange=e=>{st.it=e.target.value;render()};$("sp").onchange=e=>{st.p=+e.target.value;render()};
 ["kpi","chs","bkc","tbc","neg"].forEach(i=>$(i).style.display="none");$("buc").style.display="";
-const all=D.rows.map((r,i)=>[r,i]).filter(x=>x[0].bo==bo),us=all.filter(x=>!isKC(x[0])),CC=rs=>agg(rs).map((v,k)=>calc(v,k==4||k==5)),CT=CC(all.map(x=>x[0])),CU=us.map(x=>({r:x[0],i:x[1],c:CC([x[0]])}));
-$("sub").textContent="POSISI "+PL[st.p]+" · Rp juta";$("ttl").textContent="KINERJA BRANCH OFFICE "+boN.toUpperCase();$("inf").textContent=us.length+" unit/KCP · setiap item ditampilkan per unit";
+const all=D.rows.map((r,i)=>[r,i]).filter(x=>rg||x[0].bo==bo),us=all.filter(x=>!isKC(x[0])),CC=rs=>agg(rs).map((v,k)=>calc(v,k==4||k==5)),CT=CC(all.map(x=>x[0])),CU=rg?bos.map(b=>({r:{unit:b[1],kd:""},i:b[0],c:CC(D.rows.filter(r=>r.bo==b[0]))})):us.map(x=>({r:x[0],i:x[1],c:CC([x[0]])}));
+$("sub").textContent="POSISI "+PL[st.p]+" · Rp juta";$("ttl").textContent=rg?"KINERJA REGION 11 YOGYAKARTA PER BRANCH OFFICE":"KINERJA BRANCH OFFICE "+boN.toUpperCase();$("inf").textContent=rg?CU.length+" Branch Office · setiap item ditampilkan per BO":us.length+" unit/KCP · setiap item ditampilkan per unit";
 const one=SPEC.find(sp=>sp.k===st.it),items=one?[one]:SPEC;$("but").textContent=one?ttl(one):"Semua item ("+items.length+" tabel)";
-$("note").textContent="TOTAL menjumlahkan semua baris BO (termasuk KC), jadi bisa lebih besar daripada jumlah unit di bawahnya. Angka dalam kurung = turun/minus. % PENC RKA: hijau ≥100%, kuning 95–99%, merah <95%. "+M.note;
+$("note").textContent=(rg?"TOTAL REGION 11 = jumlah seluruh Branch Office. ":"TOTAL menjumlahkan semua baris BO (termasuk KC), jadi bisa lebih besar daripada jumlah unit di bawahnya. ")+"Angka dalam kurung = turun/minus. % PENC RKA: hijau ≥100%, kuning 95–99%, merah <95%. "+M.note;
 BUR=[];BUS=[];let html="";const ncol=2+4+3+3*RK.length;
 items.forEach(sp=>{const title=ttl(sp),f=x=>fv(x,sp.t),
 cell=(C,sp2)=>{const g=i=>C[i][sp.k],h=g(pi),gd=v=>{const good=sp.lb?v<=1e-9:v>=-1e-9;return[`<td class="${good?"g":"b"}"><i class="dot ${good?"g":"b"}"></i>${fp(v,sp.t)}</td>`,fp(v,sp.t),good?"g":"b"]};
@@ -146,17 +146,17 @@ const blkRows=[];
 BUR.push({h:1,blk:1,cells:[[title,""],...fl(ncol-1)]});
 blkRows.length=0;
 blkRows.push([{t:title,s:"R",sp:9,al:"c"},...RK.map(r=>({t:r[0],s:"R",sp:3,al:"c"}))]);
-blkRows.push([{t:"NO",s:"B"},{t:"UNIT",s:"B"},...["YEAR","MONTH","YESTERDAY","TODAY"].map(t=>({t,s:"B"})),{t:"GROWTH",s:"R",sp:3},...RK.flatMap(()=>[{t:"RKA",s:"B"},{t:"% PENC RKA",s:"R"},{t:"DELTA THD RKA",s:"R"}])]);
+blkRows.push([{t:"NO",s:"B"},{t:UL,s:"B"},...["YEAR","MONTH","YESTERDAY","TODAY"].map(t=>({t,s:"B"})),{t:"GROWTH",s:"R",sp:3},...RK.flatMap(()=>[{t:"RKA",s:"B"},{t:"% PENC RKA",s:"R"},{t:"DELTA THD RKA",s:"R"}])]);
 blkRows.push([{t:"",s:"B"},{t:"",s:"B"},...CL.map(t=>({t,s:"BI"})),{t:"DTD",s:"RI"},{t:"MTD",s:"RI"},{t:"YTD",s:"RI"},...RK.flatMap(r=>[{t:r[0],s:"BI"},{t:r[0],s:"RI"},{t:r[0],s:"RI"}])]);
-BUR.push({h:1,cells:[["UNIT",""],["NO",""],...CL.map(l=>[l,""]),["DTD",""],["MTD",""],["YTD",""],...RK.flatMap(r=>[["RKA "+r[0],""],["% PENC "+r[0],""],["DELTA "+r[0],""]])]});
-html+=`<table class="bt"><tr><th class="rd" colspan="9">${title}</th>${RK.map(r=>`<th class="rd" colspan="3">${r[0]}</th>`).join("")}</tr><tr><th rowspan="2">NO</th><th rowspan="2" style="min-width:190px">UNIT</th><th>YEAR</th><th>MONTH</th><th>YESTERDAY</th><th>TODAY</th><th class="rd" colspan="3">GROWTH</th>${RK.map(()=>`<th>RKA</th><th class="rd">% PENC RKA</th><th class="rd">DELTA THD RKA</th>`).join("")}</tr><tr>${CL.map(l=>`<th class="it">${l}</th>`).join("")}<th class="rd it">DTD</th><th class="rd it">MTD</th><th class="rd it">YTD</th>${RK.map(r=>`<th class="it">${r[0]}</th><th class="rd it">${r[0]}</th><th class="rd it">${r[0]}</th>`).join("")}</tr>`;
-html+=tr(CT,"tt","","","TOTAL");ex(CT,1,"","","TOTAL");blkRows.push(mc(CT,"tt","","TOTAL"));
+BUR.push({h:1,cells:[[UL,""],["NO",""],...CL.map(l=>[l,""]),["DTD",""],["MTD",""],["YTD",""],...RK.flatMap(r=>[["RKA "+r[0],""],["% PENC "+r[0],""],["DELTA "+r[0],""]])]});
+html+=`<table class="bt"><tr><th class="rd" colspan="9">${title}</th>${RK.map(r=>`<th class="rd" colspan="3">${r[0]}</th>`).join("")}</tr><tr><th rowspan="2">NO</th><th rowspan="2" style="min-width:190px">${UL}</th><th>YEAR</th><th>MONTH</th><th>YESTERDAY</th><th>TODAY</th><th class="rd" colspan="3">GROWTH</th>${RK.map(()=>`<th>RKA</th><th class="rd">% PENC RKA</th><th class="rd">DELTA THD RKA</th>`).join("")}</tr><tr>${CL.map(l=>`<th class="it">${l}</th>`).join("")}<th class="rd it">DTD</th><th class="rd it">MTD</th><th class="rd it">YTD</th>${RK.map(r=>`<th class="it">${r[0]}</th><th class="rd it">${r[0]}</th><th class="rd it">${r[0]}</th>`).join("")}</tr>`;
+html+=tr(CT,"tt","","",TL);ex(CT,1,"","",TL);blkRows.push(mc(CT,"tt","",TL));
 [...CU].sort((a,b)=>{const pk=u=>{const g=i=>u.c[i][sp.k],h=g(pi),x=g(RK[0][1]),v=sp.r&&x?(sp.inv?x/h:h/x):null;return isFinite(v)?v:null},mt=u=>{const g=i=>u.c[i][sp.k],m=g(pi)-g(CI[1]);return sp.lb?-m:m},
 pa=pk(a),pb=pk(b),dv=b.c[pi][sp.k]-a.c[pi][sp.k],dir=st.so==="pca"?-1:1;if(st.so==="val")return dv;
 if(pa==null&&pb==null)return dir*(mt(b)-mt(a))||dv;if(pa==null)return 1;if(pb==null)return -1;return dir*(pb-pa)||dv}).forEach((u,n)=>{html+=tr(u.c,"u",u.r.kd,n+1,u.r.unit,u.i);ex(u.c,0,u.r.kd,n+1,u.r.unit);blkRows.push(mc(u.c,"u",n+1,u.r.unit))});
 html+="</table>";BUR.push({h:0,sp:1,cells:fl(ncol)});BUS.push(blkRows.slice())});
 $("bu").innerHTML=html;
-$("bu").querySelectorAll("a.l").forEach(a=>a.onclick=()=>{const r=D.rows[+a.dataset.i];st.t="unit";st.bo=r.bo;st.u=+a.dataset.i;render();scrollTo(0,0)})}
+$("bu").querySelectorAll("a.l").forEach(a=>a.onclick=()=>{if(rg){st.t="bo";st.b=+a.dataset.i;render();scrollTo(0,0);return}const r=D.rows[+a.dataset.i];st.t="unit";st.bo=r.bo;st.u=+a.dataset.i;render();scrollTo(0,0)})}
 function renderNeg(){const M=D.meta,PL=[M.year,M.month,M.yday,M.today].concat(M.ex),pi=st.p<4?st.p:st.p+2,ed=pi>=6,bi=ed?3:1,bl=ed?M.today:M.month,rk=ed?5:4;
 document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===st.t));
 $("sel").innerHTML=`<label>Posisi<select id="sp">${opts(PL.map((l,i)=>[i,l]),st.p)}</select></label><label>Indikator<select id="si">${opts([["all","Semua (Saldo, SML, NPL)"],["0","Saldo pinjaman minus"],["1","SML naik"],["2","NPL naik"]],st.i)}</select></label><label>Tampilkan<select id="sv">${opts([["all","Semua (Unit, MBM, KCP, BO)"],["unit","Unit"],["mbm","MBM"],["kcp","KCP"],["bo","BO"]],st.v)}</select></label>`;
@@ -180,7 +180,7 @@ $(id).innerHTML=L.length?"<table><tr><th>"+lab+"</th><th style='text-align:left'
 $(id).querySelectorAll("a.l").forEach(a=>a.onclick=()=>{const r=D.rows[+a.dataset.i];if(t==="unit"||t==="kcp"){st.t="unit";st.bo=r.bo;st.u=+a.dataset.i}else if(t==="mbm"){st.t="mbm";st.m=r.mbm}else{st.t="bo";st.b=r.bo}render();scrollTo(0,0)})}))}
 function render(){
 if(st.t==="neg")return renderNeg();
-if(st.t==="bu")return renderBU();
+if(st.t==="bu"||st.t==="rg")return renderBU();
 ["kpi","chs","tbc"].forEach(i=>$(i).style.display="");$("neg").style.display="none";$("buc").style.display="none";
 const P=pick(),A=agg(P.rows),C=A.map((v,k)=>calc(v,k==4||k==5)),M=D.meta;
 const SLB=[M.year,M.month,M.yday,M.today,"RKA "+M.rka1,"RKA "+M.rka2].concat(M.ex),PL=[M.year,M.month,M.yday,M.today].concat(M.ex),pi=st.p<4?st.p:st.p+2,ed=pi>=6;$("sub").textContent="POSISI "+PL[st.p]+" · Rp juta";$("ttl").textContent=P.ttl;$("inf").textContent=P.inf;
@@ -325,7 +325,7 @@ const b=await pngsBU(BUS,hl,nm);return save(nm+(b.type==="image/png"?".png":"_ga
 function dl(t,f){const body=t==="bu"?BUR:[...$(t).querySelectorAll("tr")].map(tr=>({hd:!!tr.querySelector("th"),h:tr.classList.contains("h"),bx:tr.classList.contains("bx"),cells:[...tr.children].map(c=>[c.textContent.trim(),c.className])})),
 head=[["Monitoring Kinerja Mikro Region 11 / Yogyakarta",1],[$("sub").textContent],[$("ttl").textContent,1],[$("inf").textContent]].concat(t!=="tb"?[[$(t==="bk"?"bkt":t+"t").textContent,1]]:[]).map(x=>({t:1,bd:x[1],cells:[[x[0],""]]})),
 rows=head.concat([{t:1,cells:[["",""]]}],body),
-nm=(t==="tb"?"kinerja_":t==="bk"?"rincian_":t==="bu"?"perbo_unit_":"memburuk_"+["saldo","sml","npl"][t[2]-1]+"_"+["unit","mbm","kcp","bo"][t[3]-1]+"_")+$("ttl").textContent.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")+"_"+(/POSISI (\S+)/.exec($("sub").textContent)||[,""])[1].toLowerCase();
+nm=(t==="tb"?"kinerja_":t==="bk"?"rincian_":t==="bu"?(st.t==="rg"?"region_per_bo_":"perbo_unit_"):"memburuk_"+["saldo","sml","npl"][t[2]-1]+"_"+["unit","mbm","kcp","bo"][t[3]-1]+"_")+$("ttl").textContent.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")+"_"+(/POSISI (\S+)/.exec($("sub").textContent)||[,""])[1].toLowerCase();
 if(t==="bu"&&f!=="csv")return dlBU(f,nm,head);
 if(f==="pdf")save(nm+".pdf",pdf(rows));else if(f==="png")png(rows).then(b=>save(nm+".png",b));else if(f==="xlsx")save(nm+".xlsx",xl(rows));else save(nm+".csv",new Blob(["\ufeff"+rows.map(r=>r.cells.map(x=>'"'+x[0].replace(/"/g,'""')+'"').join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}))}
 let zm=1;
