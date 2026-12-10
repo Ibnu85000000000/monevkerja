@@ -22,7 +22,7 @@ select{padding:7px 10px;border-radius:8px;border:1px solid var(--bd);background:
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;min-width:0}
 .card h3{margin:0 0 8px;font-size:13px;color:var(--mu);font-weight:600}
 .k .v{font-size:21px;font-weight:700;margin:2px 0}.k .s{font-size:12px;color:var(--mu)}
-.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;margin-bottom:12px}
+.ch .wide{grid-column:1/-1}.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;margin-bottom:12px}
 .sc{overflow-x:auto;font-size:calc(12.5px*var(--z,1))}table{border-collapse:collapse;width:100%;font-size:inherit;white-space:nowrap}
 .hd2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.hd2 h3{margin:0}
 .bt{margin-bottom:16px}.bt th{background:#0b5fa8;color:#fff;font-weight:700;text-align:center;border:1px solid #fff;padding:.3em .55em}
@@ -47,8 +47,8 @@ svg text{fill:var(--mu);font-size:10px}p.n{color:var(--mu);font-size:12px}
 <nav id="tabs"><button data-t="unit">Kinerja Unit</button><button data-t="mbm">Kinerja MBM</button><button data-t="bo">Kinerja BO</button><button data-t="bu">Kinerja BO per Unit</button><button data-t="rg">Region 11 per BO</button><button data-t="reg">Total Region 11</button><button data-t="neg">MtD Memburuk</button></nav>
 <div class="sel" id="sel"></div><div class="ttl" id="ttl"></div><div class="inf" id="inf"></div>
 <div class="kpi" id="kpi"></div>
-<div class="ch" id="chs"><div class="card"><h3>Komposisi saldo pinjaman (Rp juta)</h3><div id="c1"></div></div>
-<div class="card"><h3>SML dan NPL (%)</h3><div id="c2"></div></div></div>
+<div class="ch" id="chs"><div class="card wide sel" id="gsel" style="margin:0"></div><div class="card wide"><h3>Komposisi saldo pinjaman (Rp juta) · garis menghubungkan tiap tanggal</h3><div id="c1"></div></div>
+<div class="card wide"><h3>SML dan NPL (%)</h3><div id="c2"></div></div><div class="card wide"><h3>SML dan NPL absolut (Rp juta)</h3><div id="c3"></div></div></div>
 <div class="card" id="bkc" style="margin-bottom:12px"><div class="hd2"><h3 id="bkt"></h3><div class="tl" data-t="bk"></div></div><div class="sc" id="bk"></div></div>
 <div class="card" id="tbc"><div class="hd2"><h3>Rincian kinerja (Rp juta)</h3><div class="tl" data-t="tb"></div></div><div class="sc" id="tb"></div></div>
 <div class="card" id="buc" style="display:none;margin-bottom:12px"><div class="hd2"><h3 id="but"></h3><div class="tl" data-t="bu"></div></div><div class="sc" id="bu"></div></div>
@@ -91,7 +91,7 @@ const cl=(x,lb)=>Math.abs(x)<1e-9?"":((x>0)!==!!lb?"g":"b");
 const $=id=>document.getElementById(id);
 const bos=[...new Map(D.rows.map(r=>[r.bo,r.boN])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
 const mbms=[...new Set(D.rows.filter(r=>r.mbm).map(r=>r.mbm))].sort();
-let st={t:"mbm",bo:null,u:null,m:mbms.includes("Adi Sumargo")?"Adi Sumargo":mbms[0],b:bos[0][0],p:0,v:"all",i:"all",it:"ALL",so:"pcd"};
+let st={t:"mbm",bo:null,u:null,m:mbms.includes("Adi Sumargo")?"Adi Sumargo":mbms[0],b:bos[0][0],p:0,v:"all",i:"all",it:"ALL",so:"pcd",g0:null,g1:null,gr:true};
 const isKC=r=>/^KC\s/i.test(r.unit);
 const unitsOf=bo=>D.rows.map((r,i)=>[r,i]).filter(x=>x[0].bo==bo&&!isKC(x[0])).sort((a,b)=>(!a[0].mbm-!b[0].mbm)||a[0].unit.localeCompare(b[0].unit));
 function opts(l,sel){return l.map(x=>`<option value="${x[0]}"${x[0]==sel?" selected":""}>${x[1]}</option>`).join("")}
@@ -101,20 +101,25 @@ const r=D.rows[st.u];return{rows:[r],ttl:r.unit.toUpperCase(),inf:`BO ${r.boN}${
 if(st.t==="mbm"){const rs=D.rows.filter(r=>r.mbm===st.m);return{rows:rs,ttl:"MBM "+st.m.toUpperCase(),inf:`BO ${[...new Set(rs.map(r=>r.boN))].join(", ")} · ${rs.length} unit`}}
 if(st.t==="reg"||st.b==="ALL")return{rows:D.rows,ttl:"REGION 11 YOGYAKARTA (SEMUA BO)",inf:`${bos.length} Branch Office`};
 const rs=D.rows.filter(r=>r.bo==st.b);return{rows:rs,ttl:"BRANCH OFFICE "+bos.find(b=>b[0]==st.b)[1].toUpperCase(),inf:`${rs.length} unit/kantor`}}
-function bars(el,labels,series,stack,pct){const W=640,H=300,L=44,B=28,T=22,n=labels.length,cw=(W-L)/n,tot=labels.map((_,j)=>series.reduce((a,s)=>a+s.v[j],0));
-let mx=0;for(let j=0;j<n;j++){mx=Math.max(mx,stack?tot[j]:Math.max(...series.map(s=>s.v[j])))}
-mx=(mx||1)*1.08;const y=v=>T+(H-T-B)*(1-v/mx);let g="";
-for(let j=0;j<n;j++){let base=0;const bw=stack?cw*.78:cw*.7/series.length;
-series.forEach((s,i)=>{const v=s.v[j],x=L+j*cw+(stack?cw*.11:cw*.15+i*bw);
-const y0=stack?y(base+v):y(v),h=stack?y(base)-y(base+v):y(0)-y(v),pc=tot[j]?v/tot[j]:0;
-g+=`<rect x="${x}" y="${y0}" width="${bw}" height="${Math.max(h,0)}" rx="2" fill="var(--c${i})"><title>${s.n} ${labels[j]}: ${fv(v,pct?"p":"n")}${stack&&!pct?" ("+nf(pc*100,1)+"%)":""}</title></rect>`;
-if(stack&&!pct&&h>=13){const cx=x+bw/2,st2="fill:#fff;font-size:9px;font-weight:600";
-if(h>=27)g+=`<text x="${cx}" y="${y0+h/2-2}" text-anchor="middle" style="${st2}">${nf(v,0)}</text><text x="${cx}" y="${y0+h/2+9}" text-anchor="middle" style="${st2}">${nf(pc*100,1)}%</text>`;
-else g+=`<text x="${cx}" y="${y0+h/2+3}" text-anchor="middle" style="${st2}">${nf(pc*100,1)}%</text>`}
-if(!stack&&pct)g+=`<text x="${x+bw/2}" y="${y0-3}" text-anchor="middle">${nf(v*100,1)}</text>`;base+=v});
-if(stack&&!pct)g+=`<text x="${L+j*cw+cw/2}" y="${y(tot[j])-5}" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--tx)">${nf(tot[j],0)}</text>`;
-g+=`<text x="${L+j*cw+cw/2}" y="${H-10}" text-anchor="middle">${labels[j]}</text>`}
-g+=`<line x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--bd)"/>`;
+function bars(el,labels,series,stack,pct,line){const n=labels.length,W=640,H=310,L=36,B=46,R=8,cw=(W-L-R)/n,
+fit=(len,w,mx,mn)=>Math.max(mn,Math.min(mx,w*.96/(len*.6))),tot=labels.map((_,j)=>series.reduce((a,s)=>a+s.v[j],0));
+let mx=0;for(let j=0;j<n;j++)mx=Math.max(mx,stack?tot[j]:Math.max(...series.map(s=>s.v[j])));
+const T=stack&&!pct&&fit(Math.max(...tot.map(t=>nf(t,0).length)),cw,10,5.5)<7?64:26;const rot=!stack&&!pct;mx=(mx||1)*(rot?1.3:1.1);const y=v=>T+(H-T-B)*(1-v/mx),lfs=fit(Math.max(...labels.map(l=>l.length)),cw,10,6.5),rl=lfs<8.5,tops=[],xs=[];let g="",ln="";
+const bw=stack?cw*.8:cw*.78/series.length;
+for(let j=0;j<n;j++){let base=0;const x0=L+j*cw+(stack?cw*.1:cw*.11);xs.push(x0);tops.push([]);
+series.forEach((s,i)=>{const v=s.v[j],x=stack?x0:x0+i*bw,y0=stack?y(base+v):y(v),h=stack?y(base)-y(base+v):y(0)-y(v),pc=tot[j]?v/tot[j]:0;
+if(stack)tops[j].push(y0);
+g+=`<rect x="${x}" y="${y0}" width="${bw}" height="${Math.max(h,0)}" rx="1.5" fill="var(--c${i})"><title>${s.n} ${labels[j]}: ${fv(v,pct?"p":"n")}${stack&&!pct?" ("+nf(pc*100,1)+"%)":""}</title></rect>`;
+if(stack&&!pct){const cx=x+bw/2,a=nf(v,0),b=nf(pc*100,1)+"%",fa=fit(a.length,bw,9,5),fb=fit(b.length,bw,9,5),st2=f=>`fill:#fff;font-size:${f.toFixed(1)}px;font-weight:600`;
+if(fa>=4.8&&h>=fa+fb+5)g+=`<text x="${cx}" y="${y0+h/2-fb/2+1}" text-anchor="middle" style="${st2(fa)}">${a}</text><text x="${cx}" y="${y0+h/2+fa/2+3}" text-anchor="middle" style="${st2(fb)}">${b}</text>`;
+else if(fb>=4.8&&h>=fb+3)g+=`<text x="${cx}" y="${y0+h/2+fb/3}" text-anchor="middle" style="${st2(fb)}">${b}</text>`}
+if(!stack&&pct){const t=nf(v*100,1);g+=`<text x="${x+bw/2}" y="${y0-3}" text-anchor="middle" style="font-size:${fit(t.length,bw*1.6,9,6).toFixed(1)}px">${t}</text>`}
+if(!stack&&!pct){const X=x+bw/2+3,Y=y0-4;g+=`<text transform="rotate(-90 ${X} ${Y})" x="${X}" y="${Y}" text-anchor="start" style="font-size:8px">${nf(v,0)}</text>`}
+base+=v});
+if(stack&&!pct){const t=nf(tot[j],0),ft=fit(t.length,cw,10,5.5),Y=y(tot[j])-4;g+=ft<7?`<text transform="rotate(-90 ${x0+bw/2+3} ${Y})" x="${x0+bw/2+3}" y="${Y}" text-anchor="start" style="font-size:8px;font-weight:700;fill:var(--tx)">${t}</text>`:`<text x="${x0+bw/2}" y="${Y}" text-anchor="middle" style="font-size:${ft.toFixed(1)}px;font-weight:700;fill:var(--tx)">${t}</text>`}
+const lx=L+j*cw+cw/2,ly=H-B+14;g+=rl?`<text transform="rotate(-35 ${lx} ${ly})" x="${lx}" y="${ly}" text-anchor="end" style="font-size:${lfs.toFixed(1)}px">${labels[j]}</text>`:`<text x="${lx}" y="${ly}" text-anchor="middle" style="font-size:${lfs.toFixed(1)}px">${labels[j]}</text>`}
+if(stack&&line)for(let j=0;j<n-1;j++)series.forEach((_,i)=>{ln+=`<line x1="${xs[j]+bw}" y1="${tops[j][i]}" x2="${xs[j+1]}" y2="${tops[j+1][i]}" stroke="var(--c${i})" stroke-width="1.4" stroke-opacity=".85"/>`});
+g=ln+g+`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--bd)"/>`;
 $(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg><div class="lg">${series.map((s,i)=>`<span><i style="background:var(--c${i})"></i>${s.n}</span>`).join("")}</div>`}
 let BUR=[],BUS=[];
 const fp=(x,t)=>x<-1e-9?"("+fv(-x,t)+")":fv(x,t);
@@ -197,9 +202,13 @@ const t=C[pi],mo=C[ed?3:1],r1=C[ed?5:4],K=[["Total saldo pinjaman",t.sal,"n",t.s
 ["SML (%)",t.smlp,"p",t.smlp-mo.smlp,1,r1.smlp?r1.smlp/t.smlp:null],["Total dana mikro",t.dana,"n",t.dana-mo.dana,0,r1.dana?t.dana/r1.dana:null],
 ["Laba mikro",t.laba,"n",t.laba-mo.laba,0,r1.laba?t.laba/r1.laba:null],["Total debitur",t.deb,"i",t.deb-mo.deb,0,r1.deb?t.deb/r1.deb:null]];
 $("kpi").innerHTML=K.map(k=>`<div class="card k"><h3>${k[0]}</h3><div class="v">${fv(k[1],k[2])}</div><div class="s"><span class="${cl(k[3],k[4])}">${fg(k[3],k[2])}</span> MTD${k[5]!=null?" · "+nf(k[5]*100,1)+"% RKA "+(ed?M.rka2:M.rka1):""}</div></div>`).join("");
-const ix=ed?[0,3].concat(M.ex.map((_,i)=>6+i).filter(k=>k<=pi),[5]):[0,1,2,3,4,5],lb=ix.map(k=>SLB[k]);
-bars("c1",lb,PR.map(p=>({n:p[1],v:ix.map(k=>C[k]["sal"+p[2]])})),true,false);
+const SS=[0,1,2,3].concat(M.ex.map((_,i)=>6+i)),gn=SS.length;let g0=st.g0==null?0:Math.min(st.g0,gn-1),g1=st.g1==null?gn-1:Math.min(st.g1,gn-1);if(g0>g1)[g0,g1]=[g1,g0];
+$("gsel").innerHTML=`<label>Grafik dari tanggal<select id="g0">${opts(SS.map((k,i)=>[i,SLB[k]]),g0)}</select></label><label>sampai tanggal<select id="g1">${opts(SS.map((k,i)=>[i,SLB[k]]),g1)}</select></label><label style="flex-direction:row;align-items:center;gap:6px;margin-top:18px"><input type="checkbox" id="gr"${st.gr!==false?" checked":""}> Sertakan RKA</label>`;
+$("g0").onchange=e=>{st.g0=+e.target.value;render()};$("g1").onchange=e=>{st.g1=+e.target.value;render()};$("gr").onchange=e=>{st.gr=e.target.checked;render()};
+const ix=SS.slice(g0,g1+1);if(st.gr!==false)(SS[g1]>=6?[5]:[4,5]).forEach(k=>ix.push(k));const lb=ix.map(k=>SLB[k]);
+bars("c1",lb,PR.map(p=>({n:p[1],v:ix.map(k=>C[k]["sal"+p[2]])})),true,false,true);
 bars("c2",lb,[{n:"SML",v:ix.map(k=>C[k].smlp)},{n:"NPL",v:ix.map(k=>C[k].nplp)}],false,true);
+bars("c3",lb,[{n:"SML",v:ix.map(k=>C[k].sml)},{n:"NPL",v:ix.map(k=>C[k].npl)}],false,false);
 const bxOn=st.t==="unit"&&/^KC/i.test(P.rows[0].unit),pv=pi===6?3:pi-1,CI=ed?[0,3,pv,pi]:[0,1,2,3],CL=ed?[M.year,M.today,SLB[pv]+" (H-1)",SLB[pi]]:[M.year,M.month,M.yday,M.today];
 const head=`<tr><th>ITEM</th>${CL.map(l=>`<th>${l}</th>`).join("")}<th>DTD</th><th>MTD</th><th>YTD</th>${ed?"":`<th>RKA ${M.rka1}</th><th>% RKA</th><th>Δ RKA</th>`}<th>RKA ${M.rka2}</th><th>% RKA</th><th>Δ RKA</th></tr>`;
 const rka=(sp,h,x)=>{if(!sp.r||!(x))return"<td>–</td><td>–</td><td>–</td>";const d=h-x,pc=sp.inv?x/h:h/x;
