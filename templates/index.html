@@ -44,11 +44,11 @@ a.l{color:var(--ac);cursor:pointer;text-decoration:underline}
 svg text{fill:var(--mu);font-size:10px}p.n{color:var(--mu);font-size:12px}
 </style></head><body><div class="w">
 <h1>Monitoring Kinerja Mikro Region 11 / Yogyakarta</h1><div class="sub" id="sub"></div>
-<nav id="tabs"><button data-t="unit">Kinerja Unit</button><button data-t="mbm">Kinerja MBM</button><button data-t="bo">Kinerja BO</button><button data-t="bu">Kinerja BO per Unit</button><button data-t="rg">Region 11 per BO</button><button data-t="reg">Total Region 11</button><button data-t="neg">MtD Memburuk</button></nav>
+<nav id="tabs"><button data-t="unit">Kinerja Unit</button><button data-t="mbm">Kinerja MBM</button><button data-t="bo">Kinerja BO</button><button data-t="bu">Kinerja BO per Unit</button><button data-t="rg">Region 11 per BO</button><button data-t="reg">Total Region 11</button><button data-t="neg">MtD Memburuk</button><button data-t="gf">Grafik</button></nav>
 <div class="sel" id="sel"></div><div class="ttl" id="ttl"></div><div class="inf" id="inf"></div>
 <div class="kpi" id="kpi"></div>
-<div class="ch" id="chs"><div class="card wide sel" id="gsel" style="margin:0"></div><div class="card wide"><h3 id="c1t"></h3><div id="c1"></div></div><div class="card wide"><h3 id="c4t"></h3><div id="c4"></div></div>
-<div class="card wide"><h3>SML dan NPL (%)</h3><div id="c2"></div></div><div class="card wide"><h3>SML dan NPL absolut (Rp juta)</h3><div id="c3"></div></div></div>
+<div class="ch" id="chs"><div class="card wide sel" id="gsel" style="margin:0"></div><div class="card wide"><h3 id="c1t"></h3><div id="c1"></div></div></div>
+<div id="gfc" style="display:none"><div class="card wide sel" id="gsel2" style="margin-bottom:10px"></div><div class="ch"><div class="card wide"><h3>SML dan NPL (%)</h3><div id="c2"></div></div><div class="card wide"><h3>SML dan NPL absolut (Rp juta)</h3><div id="c3"></div></div><div class="card wide"><h3 id="c4t"></h3><div id="c4"></div></div></div></div>
 <div class="card" id="bkc" style="margin-bottom:12px"><div class="hd2"><h3 id="bkt"></h3><div class="tl" data-t="bk"></div></div><div class="sc" id="bk"></div></div>
 <div class="card" id="tbc"><div class="hd2"><h3>Rincian kinerja (Rp juta)</h3><div class="tl" data-t="tb"></div></div><div class="sc" id="tb"></div></div>
 <div class="card" id="buc" style="display:none;margin-bottom:12px"><div class="hd2"><h3 id="but"></h3><div class="tl" data-t="bu"></div></div><div class="sc" id="bu"></div></div>
@@ -91,7 +91,7 @@ const cl=(x,lb)=>Math.abs(x)<1e-9?"":((x>0)!==!!lb?"g":"b");
 const $=id=>document.getElementById(id);
 const bos=[...new Map(D.rows.map(r=>[r.bo,r.boN])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
 const mbms=[...new Set(D.rows.filter(r=>r.mbm).map(r=>r.mbm))].sort();
-let st={t:"mbm",bo:null,u:null,m:mbms.includes("Adi Sumargo")?"Adi Sumargo":mbms[0],b:bos[0][0],p:0,v:"all",i:"all",it:"ALL",so:"pcd",g0:null,g1:null,gr:true,ci:"sal",lm:"pct"};
+let st={t:"mbm",bo:null,u:null,m:mbms.includes("Adi Sumargo")?"Adi Sumargo":mbms[0],b:bos[0][0],p:0,v:"all",i:"all",it:"ALL",so:"pcd",g0:null,g1:null,gr:true,ci:"sal",lm:"pct",gl:"reg",gb:null,gmb:null,gu:null};
 const isKC=r=>/^KC\s/i.test(r.unit);
 const unitsOf=bo=>D.rows.map((r,i)=>[r,i]).filter(x=>x[0].bo==bo&&!isKC(x[0])).sort((a,b)=>(!a[0].mbm-!b[0].mbm)||a[0].unit.localeCompare(b[0].unit));
 function opts(l,sel){return l.map(x=>`<option value="${x[0]}"${x[0]==sel?" selected":""}>${x[1]}</option>`).join("")}
@@ -144,7 +144,7 @@ ttl=sp=>{const m=/^([a-z]+?)(\d)$/.exec(sp.k);if(m&&BASE[m[1]])return "TOTAL "+B
 document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===st.t));
 $("sel").innerHTML=`${rg?"":`<label>Branch Office<select id="s1">${opts(bos,bo)}</select></label>`}<label>Item<select id="si">${opts([["ALL","Semua item"]].concat(SPEC.map(sp=>[sp.k,ttl(sp)])),st.it)}</select></label><label>Posisi<select id="sp">${opts(PL.map((l,i)=>[i,l]),st.p)}</select></label><label>Urutkan unit<select id="so">${opts([["pcd","% PENC RKA tertinggi"],["pca","% PENC RKA terendah"],["val","Nilai terbesar"]],st.so)}</select></label>`;
 $("so").onchange=e=>{st.so=e.target.value;render()};if($("s1"))$("s1").onchange=e=>{st.b=+e.target.value;render()};$("si").onchange=e=>{st.it=e.target.value;render()};$("sp").onchange=e=>{st.p=+e.target.value;render()};
-["kpi","chs","bkc","tbc","neg"].forEach(i=>$(i).style.display="none");$("buc").style.display="";
+["kpi","chs","bkc","tbc","neg","gfc"].forEach(i=>$(i).style.display="none");$("buc").style.display="";
 const all=D.rows.map((r,i)=>[r,i]).filter(x=>rg||x[0].bo==bo),us=all.filter(x=>!isKC(x[0])),CC=rs=>agg(rs).map((v,k)=>calc(v,k==4||k==5)),CT=CC(all.map(x=>x[0])),CU=rg?bos.map(b=>({r:{unit:b[1],kd:""},i:b[0],c:CC(D.rows.filter(r=>r.bo==b[0]))})):us.map(x=>({r:x[0],i:x[1],c:CC([x[0]])}));
 $("sub").textContent="POSISI "+PL[st.p]+" · Rp juta";$("ttl").textContent=rg?"KINERJA REGION 11 YOGYAKARTA PER BRANCH OFFICE":"KINERJA BRANCH OFFICE "+boN.toUpperCase();$("inf").textContent=rg?CU.length+" Branch Office · setiap item ditampilkan per BO":us.length+" unit/KCP · setiap item ditampilkan per unit";
 const one=SPEC.find(sp=>sp.k===st.it),items=one?[one]:SPEC;$("but").textContent=one?ttl(one):"Semua item ("+items.length+" tabel)";
@@ -176,13 +176,39 @@ if(pa==null&&pb==null)return dir*(mt(b)-mt(a))||dv;if(pa==null)return 1;if(pb==n
 html+="</table>";BUR.push({h:0,sp:1,cells:fl(ncol)});BUS.push(blkRows.slice())});
 $("bu").innerHTML=html;
 $("bu").querySelectorAll("a.l").forEach(a=>a.onclick=()=>{if(rg){st.t="bo";st.b=+a.dataset.i;render();scrollTo(0,0);return}const r=D.rows[+a.dataset.i];st.t="unit";st.bo=r.bo;st.u=+a.dataset.i;render();scrollTo(0,0)})}
+const CIT=[["sal","Saldo pinjaman","Rp juta"],["pl","Saldo PL","Rp juta"],["sml","SML (absolut)","Rp juta"],["npl","NPL (absolut)","Rp juta"],["deb","Debitur","debitur"],["rel","Realisasi pinjaman","Rp juta"]];
+function renderGF(){const M=D.meta,SLB=[M.year,M.month,M.yday,M.today,"RKA "+M.rka1,"RKA "+M.rka2].concat(M.ex),SS=[0,1,2,3].concat(M.ex.map((_,i)=>6+i)),gn=SS.length;
+let g0=st.g0==null?0:Math.min(st.g0,gn-1),g1=st.g1==null?gn-1:Math.min(st.g1,gn-1);if(g0>g1)[g0,g1]=[g1,g0];
+document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===st.t));
+["kpi","chs","bkc","tbc","buc","neg"].forEach(i=>$(i).style.display="none");$("gfc").style.display="";
+const lv=st.gl||"reg";if(st.gb==null)st.gb=bos[0][0];if(st.gmb==null)st.gmb=mbms[0];const ul=unitsOf(st.gb);if(st.gu==null||D.rows[st.gu].bo!=st.gb)st.gu=ul[0][1];
+const sel=(id,l,o,v)=>`<label>${l}<select id="${id}">${opts(o,v)}</select></label>`,dts=SS.map((k,i)=>[i,SLB[k]]);
+let h=sel("gl","Tingkat",[["reg","Region 11"],["bo","Branch Office"],["mbm","MBM"],["unit","Unit / KCP"]],lv);
+if(lv==="bo"||lv==="unit")h+=sel("gb","Branch Office",bos,st.gb);if(lv==="mbm")h+=sel("gmb","MBM",mbms.map(m=>[m,m]),st.gmb);if(lv==="unit")h+=sel("gu","Unit",ul.map(x=>[x[1],x[0].unit]),st.gu);
+h+=sel("g0","Grafik dari tanggal",dts,g0)+sel("g1","sampai tanggal",dts,g1)+sel("gi","Item grafik",CIT.map(x=>[x[0],x[1]]),st.ci)+`<label style="flex-direction:row;align-items:center;gap:6px;margin-top:18px"><input type="checkbox" id="gr"${st.gr!==false?" checked":""}> Sertakan RKA</label>`;
+$("gsel").innerHTML="";$("gsel2").innerHTML=h;$("sel").innerHTML="";
+const bd=(id,key,num)=>{const e=$(id);if(e)e.onchange=ev=>{st[key]=num?+ev.target.value:ev.target.value;render()}};
+bd("gl","gl");bd("gb","gb",1);bd("gmb","gmb");bd("gu","gu",1);bd("g0","g0",1);bd("g1","g1",1);bd("gi","ci");$("gr").onchange=e=>{st.gr=e.target.checked;render()};
+let er,nm;if(lv==="reg"){er=D.rows;nm="REGION 11 YOGYAKARTA"}else if(lv==="bo"){er=D.rows.filter(r=>r.bo==st.gb);nm="BRANCH OFFICE "+bos.find(b=>b[0]==st.gb)[1].toUpperCase()}else if(lv==="mbm"){er=D.rows.filter(r=>r.mbm===st.gmb);nm="MBM "+st.gmb.toUpperCase()}else{er=[D.rows[st.gu]];nm=er[0].unit.toUpperCase()}
+$("sub").textContent="Grafik tren · Rp juta";$("ttl").textContent="GRAFIK "+nm;$("inf").textContent=er.length+" baris data · pilih tingkat, rentang tanggal, dan item grafik";$("note").textContent="";
+const C=agg(er).map((v,k)=>calc(v,k==4||k==5)),ix=SS.slice(g0,g1+1);if(st.gr!==false)(SS[g1]>=6?[5]:[4,5]).forEach(k=>ix.push(k));const lb=ix.map(k=>SLB[k]);
+bars("c2",lb,[{n:"SML",v:ix.map(k=>C[k].smlp)},{n:"NPL",v:ix.map(k=>C[k].nplp)}],false,true);
+bars("c3",lb,[{n:"SML",v:ix.map(k=>C[k].sml)},{n:"NPL",v:ix.map(k=>C[k].npl)}],false,false);
+const ci=CIT.find(x=>x[0]===st.ci)||CIT[0],hasR=ci[0]!=="deb"&&ci[0]!=="rel";
+const ixd=SS.slice(g0,g1+1),lbd=ixd.map(k=>SLB[k]),pm=false,bs=v0=>v0?(x=>(x/v0-1)*100):(()=>0),
+sv=(arr,tr)=>arr.map(tr),tv=ixd.map(k=>C[k][ci[0]]),tt=bs(tv[0]);
+const ps=PR.map((p,i)=>{const v=ixd.map(k=>C[k][ci[0]+p[2]]);return{n:p[1],c:i,v:pm?sv(v,bs(v[0])):v}}),rs=[{n:"Total",c:"t",v:pm?sv(tv,tt):tv}];
+if(hasR&&st.gr!==false){const rk=SS[g1]>=6?5:4,t0=C[rk][ci[0]];rs.push({n:"Target "+SLB[rk],c:"r",v:ixd.map(()=>pm?tt(t0):t0)})}
+$("c4t").textContent="Tren "+(/^(SML|NPL)/.test(ci[1])?ci[1]:ci[1].toLowerCase())+" per produk dan total ("+(pm?"perubahan % dibanding "+lbd[0]:ci[2])+")";
+lines("c4",lbd,ps.concat(rs),pm);
+}
 function renderNeg(){const M=D.meta,PL=[M.year,M.month,M.yday,M.today].concat(M.ex),pi=st.p<4?st.p:st.p+2,ed=pi>=6,bi=ed?3:1,bl=ed?M.today:M.month,rk=ed?5:4;
 document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===st.t));
 $("sel").innerHTML=`<label>Posisi<select id="sp">${opts(PL.map((l,i)=>[i,l]),st.p)}</select></label><label>Indikator<select id="si">${opts([["all","Semua (Saldo, SML, NPL)"],["0","Saldo pinjaman minus"],["1","SML naik"],["2","NPL naik"]],st.i)}</select></label><label>Tampilkan<select id="sv">${opts([["all","Semua (Unit, MBM, KCP, BO)"],["unit","Unit"],["mbm","MBM"],["kcp","KCP"],["bo","BO"]],st.v)}</select></label>`;
 $("sp").onchange=e=>{st.p=+e.target.value;render()};$("si").onchange=e=>{st.i=e.target.value;render()};$("sv").onchange=e=>{st.v=e.target.value;render()};
 $("sub").textContent="POSISI "+PL[st.p]+" · Rp juta";$("ttl").textContent="MTD MEMBURUK (MERAH)";
 $("inf").textContent="Dibanding "+bl+": saldo pinjaman turun, SML dan NPL naik. Urut dari yang paling besar";
-["kpi","chs","bkc","tbc","buc"].forEach(i=>$(i).style.display="none");$("neg").style.display="";$("note").textContent=M.note;
+["kpi","chs","bkc","tbc","buc","gfc"].forEach(i=>$(i).style.display="none");$("neg").style.display="";$("note").textContent=M.note;
 const mk=(rs,k,o)=>rs.reduce((a,r)=>a+r.v[k][o]+r.v[k][o+1]+r.v[k][o+2]+r.v[k][o+3]+r.v[k][o+4],0);
 const G=(kf,nf2,sf,ft)=>{const m=new Map();D.rows.forEach((r,i)=>{if(ft&&!ft(r))return;const k=kf(r,i);if(k===""||k==null)return;if(!m.has(k))m.set(k,{n:nf2(r),s:sf(r),rs:[],i});m.get(k).rs.push(r)});
 return[...m.values()].map(g=>{const t=mk(g.rs,rk,0);return Object.assign(g,{sa:mk(g.rs,pi,0),sb:mk(g.rs,bi,0),ma:mk(g.rs,pi,5),mb:mk(g.rs,bi,5),na:mk(g.rs,pi,10),nb:mk(g.rs,bi,10),pc:t?mk(g.rs,pi,0)/t:null})})};
@@ -199,8 +225,9 @@ $(id).innerHTML=L.length?"<table><tr><th>"+lab+"</th><th style='text-align:left'
 $(id).querySelectorAll("a.l").forEach(a=>a.onclick=()=>{const r=D.rows[+a.dataset.i];if(t==="unit"||t==="kcp"){st.t="unit";st.bo=r.bo;st.u=+a.dataset.i}else if(t==="mbm"){st.t="mbm";st.m=r.mbm}else{st.t="bo";st.b=r.bo}render();scrollTo(0,0)})}))}
 function render(){
 if(st.t==="neg")return renderNeg();
+if(st.t==="gf")return renderGF();
 if(st.t==="bu"||st.t==="rg")return renderBU();
-["kpi","chs","tbc"].forEach(i=>$(i).style.display="");$("neg").style.display="none";$("buc").style.display="none";
+["kpi","chs","tbc"].forEach(i=>$(i).style.display="");$("neg").style.display="none";$("buc").style.display="none";$("gfc").style.display="none";
 const P=pick(),A=agg(P.rows),C=A.map((v,k)=>calc(v,k==4||k==5)),M=D.meta;
 const SLB=[M.year,M.month,M.yday,M.today,"RKA "+M.rka1,"RKA "+M.rka2].concat(M.ex),PL=[M.year,M.month,M.yday,M.today].concat(M.ex),pi=st.p<4?st.p:st.p+2,ed=pi>=6;$("sub").textContent="POSISI "+PL[st.p]+" · Rp juta";$("ttl").textContent=P.ttl;$("inf").textContent=P.inf;
 document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===st.t));
@@ -217,23 +244,15 @@ const t=C[pi],mo=C[ed?3:1],r1=C[ed?5:4],K=[["Total saldo pinjaman",t.sal,"n",t.s
 ["Laba mikro",t.laba,"n",t.laba-mo.laba,0,r1.laba?t.laba/r1.laba:null],["Total debitur",t.deb,"i",t.deb-mo.deb,0,r1.deb?t.deb/r1.deb:null]];
 $("kpi").innerHTML=K.map(k=>`<div class="card k"><h3>${k[0]}</h3><div class="v">${fv(k[1],k[2])}</div><div class="s"><span class="${cl(k[3],k[4])}">${fg(k[3],k[2])}</span> MTD${k[5]!=null?" · "+nf(k[5]*100,1)+"% RKA "+(ed?M.rka2:M.rka1):""}</div></div>`).join("");
 const SS=[0,1,2,3].concat(M.ex.map((_,i)=>6+i)),gn=SS.length;let g0=st.g0==null?0:Math.min(st.g0,gn-1),g1=st.g1==null?gn-1:Math.min(st.g1,gn-1);if(g0>g1)[g0,g1]=[g1,g0];
-const CIT=[["sal","Saldo pinjaman","Rp juta"],["pl","Saldo PL","Rp juta"],["sml","SML (absolut)","Rp juta"],["npl","NPL (absolut)","Rp juta"],["deb","Debitur","debitur"],["rel","Realisasi pinjaman","Rp juta"]];const CITOPT=opts(CIT.map(x=>[x[0],x[1]]),st.ci);
-$("gsel").innerHTML=`<label>Grafik dari tanggal<select id="g0">${opts(SS.map((k,i)=>[i,SLB[k]]),g0)}</select></label><label>sampai tanggal<select id="g1">${opts(SS.map((k,i)=>[i,SLB[k]]),g1)}</select></label><label>Item grafik<select id="gi">${CITOPT}</select></label><label>Tampilan garis<select id="gm">${opts([["pct","Perubahan % dari tanggal awal"],["val","Nilai"]],st.lm)}</select></label><label style="flex-direction:row;align-items:center;gap:6px;margin-top:18px"><input type="checkbox" id="gr"${st.gr!==false?" checked":""}> Sertakan RKA</label>`;
+const CITOPT=opts(CIT.map(x=>[x[0],x[1]]),st.ci);
+$("gsel2").innerHTML="";$("gsel").innerHTML=`<label>Grafik dari tanggal<select id="g0">${opts(SS.map((k,i)=>[i,SLB[k]]),g0)}</select></label><label>sampai tanggal<select id="g1">${opts(SS.map((k,i)=>[i,SLB[k]]),g1)}</select></label><label>Item grafik<select id="gi">${CITOPT}</select></label><label style="flex-direction:row;align-items:center;gap:6px;margin-top:18px"><input type="checkbox" id="gr"${st.gr!==false?" checked":""}> Sertakan RKA</label>`;
 $("g0").onchange=e=>{st.g0=+e.target.value;render()};$("g1").onchange=e=>{st.g1=+e.target.value;render()};$("gr").onchange=e=>{st.gr=e.target.checked;render()};
 const ix=SS.slice(g0,g1+1);if(st.gr!==false)(SS[g1]>=6?[5]:[4,5]).forEach(k=>ix.push(k));const lb=ix.map(k=>SLB[k]);
 const ci=CIT.find(x=>x[0]===st.ci)||CIT[0],hasR=ci[0]!=="deb"&&ci[0]!=="rel";
-$("gi").onchange=e=>{st.ci=e.target.value;render()};$("gm").onchange=e=>{st.lm=e.target.value;render()};
+$("gi").onchange=e=>{st.ci=e.target.value;render()};
 const ix2=hasR?ix:ix.filter(k=>k<6||k>5&&k!==4&&k!==5),lb2=ix2.map(k=>SLB[k]);
-$("c1t").textContent="Komposisi "+ci[1].toLowerCase()+" per produk ("+ci[2]+") · garis menghubungkan tiap tanggal";
+$("c1t").textContent="Komposisi "+(/^(SML|NPL)/.test(ci[1])?ci[1]:ci[1].toLowerCase())+" per produk ("+ci[2]+") · garis menghubungkan tiap tanggal";
 bars("c1",lb2,PR.map(p=>({n:p[1],v:ix2.map(k=>C[k][ci[0]+p[2]])})),true,false,true);
-const ixd=SS.slice(g0,g1+1),lbd=ixd.map(k=>SLB[k]),pm=st.lm==="pct",bs=v0=>v0?(x=>(x/v0-1)*100):(()=>0),
-sv=(arr,tr)=>arr.map(tr),tv=ixd.map(k=>C[k][ci[0]]),tt=bs(tv[0]);
-const ps=PR.map((p,i)=>{const v=ixd.map(k=>C[k][ci[0]+p[2]]);return{n:p[1],c:i,v:pm?sv(v,bs(v[0])):v}}),rs=[{n:"Total",c:"t",v:pm?sv(tv,tt):tv}];
-if(hasR&&st.gr!==false){const rk=SS[g1]>=6?5:4,t0=C[rk][ci[0]];rs.push({n:"Target "+SLB[rk],c:"r",v:ixd.map(()=>pm?tt(t0):t0)})}
-$("c4t").textContent="Tren "+ci[1].toLowerCase()+" per produk dan total ("+(pm?"perubahan % dibanding "+lbd[0]:ci[2])+")";
-lines("c4",lbd,ps.concat(rs),pm);
-bars("c2",lb,[{n:"SML",v:ix.map(k=>C[k].smlp)},{n:"NPL",v:ix.map(k=>C[k].nplp)}],false,true);
-bars("c3",lb,[{n:"SML",v:ix.map(k=>C[k].sml)},{n:"NPL",v:ix.map(k=>C[k].npl)}],false,false);
 const bxOn=st.t==="unit"&&/^KC/i.test(P.rows[0].unit),pv=pi===6?3:pi-1,CI=ed?[0,3,pv,pi]:[0,1,2,3],CL=ed?[M.year,M.today,SLB[pv]+" (H-1)",SLB[pi]]:[M.year,M.month,M.yday,M.today];
 const head=`<tr><th>ITEM</th>${CL.map(l=>`<th>${l}</th>`).join("")}<th>DTD</th><th>MTD</th><th>YTD</th>${ed?"":`<th>RKA ${M.rka1}</th><th>% RKA</th><th>Δ RKA</th>`}<th>RKA ${M.rka2}</th><th>% RKA</th><th>Δ RKA</th></tr>`;
 const rka=(sp,h,x)=>{if(!sp.r||!(x))return"<td>–</td><td>–</td><td>–</td>";const d=h-x,pc=sp.inv?x/h:h/x;
